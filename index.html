@@ -3,75 +3,238 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Profile Pic to GIF</title>
+    <title>Profile GIF Animator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
+        :root {
+            --bg-color: #121212;
+            --surface-color: #1e1e1e;
+            --primary-color: #007bff;
+            --primary-hover-color: #0056b3;
+            --text-color: #e0e0e0;
+            --text-muted-color: #888;
+            --border-color: #333;
+        }
+
         body {
-            font-family: sans-serif;
-            background-color: #f0f2f5;
-            color: #333;
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             min-height: 100vh;
             margin: 0;
+            padding: 1rem;
+            box-sizing: border-box;
         }
+
         #app-container {
-            background: white;
-            padding: 2rem;
-            border-radius: 12px;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 800px;
+            background: var(--surface-color);
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        header {
+            padding: 1.5rem 2rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 1.75rem;
+            color: white;
             text-align: center;
         }
-        h1 {
-            color: #1a1a1a;
-            margin-bottom: 1.5rem;
+
+        #main-content {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            padding: 2rem;
         }
-        #profile-container {
-            margin-bottom: 1.5rem;
-            min-height: 128px;
+
+        @media (min-width: 768px) {
+            #main-content {
+                flex-direction: row;
+            }
         }
-        #profile-pic {
-            width: 128px;
-            height: 128px;
+        
+        #preview-column {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background-color: #111;
+            border-radius: 12px;
+            padding: 1rem;
+            min-height: 256px;
+            border: 1px solid var(--border-color);
+        }
+
+        #profile-canvas {
             border-radius: 50%;
-            border: 4px solid #eee;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
             display: none;
+            box-shadow: 0 0 20px rgba(0, 123, 255, 0.2);
         }
+        
+        #loading-message {
+            color: var(--text-muted-color);
+        }
+        #loading-message a {
+            color: var(--primary-color);
+            text-decoration: none;
+        }
+        #loading-message a:hover {
+            text-decoration: underline;
+        }
+        
+        #controls-column {
+            flex: 1;
+            padding: 0 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .control-group h3 {
+            margin: 0;
+            font-size: 1.1rem;
+            color: var(--text-color);
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.5rem;
+        }
+
+        #animation-options {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .animation-btn {
+            background-color: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-muted-color);
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+        }
+
+        .animation-btn:hover {
+            background-color: var(--border-color);
+            color: var(--text-color);
+        }
+
+        .animation-btn.active {
+            background-color: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+        
         #export-button {
-            background-color: #007bff;
+            background-color: var(--primary-color);
             color: white;
             border: none;
-            padding: 12px 24px;
+            padding: 14px 28px;
             border-radius: 8px;
-            font-size: 1rem;
+            font-size: 1.1rem;
+            font-weight: 600;
             cursor: pointer;
-            transition: background-color 0.2s;
-            display: none;
+            transition: background-color 0.2s, transform 0.1s;
+            width: 100%;
         }
-        #export-button:hover {
-            background-color: #0056b3;
+
+        #export-button:hover:not(:disabled) {
+            background-color: var(--primary-hover-color);
         }
+        
+        #export-button:active:not(:disabled) {
+            transform: scale(0.98);
+        }
+
+        #export-button:disabled {
+            background-color: #555;
+            cursor: not-allowed;
+        }
+
+        #status-container {
+            min-height: 2em;
+            text-align: center;
+        }
+
         #status {
-            margin-top: 1rem;
-            color: #666;
-            min-height: 1.2em;
+            color: var(--text-muted-color);
         }
-        p a {
-            color: #007bff;
+        
+        #progress-bar-container {
+            width: 100%;
+            background-color: var(--border-color);
+            border-radius: 4px;
+            overflow: hidden;
+            height: 8px;
+            display: none;
+            margin-top: 0.5rem;
         }
+        
+        #progress-bar {
+            width: 0%;
+            height: 100%;
+            background-color: var(--primary-color);
+            transition: width 0.1s linear;
+        }
+
     </style>
 </head>
 <body>
     <div id="app-container">
-        <h1>Profile Picture Animator</h1>
-        <div id="profile-container">
-            <p id="loading-message">Loading your profile...</p>
-            <img id="profile-pic" alt="Your profile picture">
-        </div>
-        <button id="export-button">Download Animated GIF</button>
-        <p id="status"></p>
+        <header>
+            <h1>Profile GIF Animator</h1>
+        </header>
+
+        <main id="main-content">
+            <div id="preview-column">
+                <p id="loading-message">Loading your profile...</p>
+                <canvas id="profile-canvas" width="256" height="256"></canvas>
+            </div>
+
+            <div id="controls-column">
+                <div class="control-group">
+                    <h3>Animation Style</h3>
+                    <div id="animation-options">
+                        <button class="animation-btn active" data-animation="pulse">Pulse</button>
+                        <button class="animation-btn" data-animation="wobble">Wobble</button>
+                        <button class="animation-btn" data-animation="confetti">Confetti</button>
+                    </div>
+                </div>
+                
+                <div id="status-container">
+                    <p id="status"></p>
+                    <div id="progress-bar-container">
+                        <div id="progress-bar"></div>
+                    </div>
+                </div>
+
+                <button id="export-button" disabled>Generate & Download GIF</button>
+            </div>
+        </main>
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gif.js/0.2.0/gif.js"></script>
@@ -79,4 +242,3 @@
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
 </body>
 </html>
-
