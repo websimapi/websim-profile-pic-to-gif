@@ -123,17 +123,9 @@ async function main() {
         }
         
         statusEl.textContent = "Fetching your profile picture...";
-        const originalProfilePicUrl = `https://images.websim.com/avatar/${user.username}`;
-        
-        const response = await fetch(originalProfilePicUrl);
-        if (!response.ok) {
-            throw new Error('Could not fetch profile picture.');
-        }
-        const blob = await response.blob();
-        const file = new File([blob], "profile.png", { type: blob.type });
-
-        statusEl.textContent = "Preparing image for animation...";
-        const corsFriendlyUrl = await window.websim.upload(file);
+        // Use a relative path to the user's avatar to avoid CORS issues.
+        // The websim backend will proxy the request and add the correct headers.
+        const profilePicUrl = `/api/v1/users/${user.id}/avatar`;
         
         statusEl.textContent = "";
 
@@ -146,10 +138,11 @@ async function main() {
             loadingMessage.textContent = 'Could not load your profile picture.';
             statusEl.textContent = "Error loading image.";
         };
-        profileImg.src = corsFriendlyUrl;
+        profileImg.src = profilePicUrl;
+        profileImg.crossOrigin = "Anonymous"; // Required for canvas operations
 
         exportButton.addEventListener('click', () => {
-            exportGif(corsFriendlyUrl, profileImg.naturalWidth || 128, profileImg.naturalHeight || 128);
+            exportGif(profilePicUrl, profileImg.naturalWidth || 128, profileImg.naturalHeight || 128);
         });
 
     } catch (error) {
