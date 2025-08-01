@@ -114,14 +114,29 @@ async function main() {
     const exportButton = document.getElementById('export-button');
 
     try {
+        statusEl.textContent = "Fetching your info...";
         const user = await window.websim.getUser();
         if (!user || !user.username) {
             loadingMessage.innerHTML = 'Please <a href="/login">log in</a> to use this feature.';
+            statusEl.textContent = "";
             return;
         }
         
-        const profilePicUrl = `https://images.websim.com/avatar/${user.username}`;
+        statusEl.textContent = "Fetching your profile picture...";
+        const originalProfilePicUrl = `https://images.websim.com/avatar/${user.username}`;
         
+        const response = await fetch(originalProfilePicUrl);
+        if (!response.ok) {
+            throw new Error('Could not fetch profile picture.');
+        }
+        const blob = await response.blob();
+        const file = new File([blob], "profile.png", { type: blob.type });
+
+        statusEl.textContent = "Preparing image for animation...";
+        const corsFriendlyUrl = await window.websim.upload(file);
+        
+        statusEl.textContent = "";
+
         profileImg.onload = () => {
             loadingMessage.style.display = 'none';
             profileImg.style.display = 'block';
@@ -129,18 +144,19 @@ async function main() {
         };
         profileImg.onerror = () => {
             loadingMessage.textContent = 'Could not load your profile picture.';
+            statusEl.textContent = "Error loading image.";
         };
-        profileImg.src = profilePicUrl;
+        profileImg.src = corsFriendlyUrl;
 
         exportButton.addEventListener('click', () => {
-            exportGif(profilePicUrl, profileImg.naturalWidth || 128, profileImg.naturalHeight || 128);
+            exportGif(corsFriendlyUrl, profileImg.naturalWidth || 128, profileImg.naturalHeight || 128);
         });
 
     } catch (error) {
-        console.error('Failed to get user:', error);
+        console.error('Error during setup:', error);
         loadingMessage.textContent = 'Could not retrieve user information.';
+        statusEl.textContent = `Error: ${error.message}`;
     }
 }
 
 document.addEventListener('DOMContentLoaded', main);
-
