@@ -220,7 +220,7 @@ async function main() {
         }
         
         statusEl.textContent = "Fetching your profile picture...";
-        const profilePicUrl = `/api/v1/users/${user.id}/avatar`;
+        const profilePicUrl = `https://images.websim.com/avatar/${user.username}`;
         
         profileImage = new Image();
         profileImage.crossOrigin = "Anonymous";
